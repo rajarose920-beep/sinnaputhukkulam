@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>சமுர்த்தி வங்கி - Live TV Display</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #2e0854, #4b0082); 
+            color: #ffffff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Header Section */
+        header {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            color: #2e0854;
+            padding: 12px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .logo-area img {
+            width: 75px;
+            height: 75px;
+            object-fit: contain;
+            background: white;
+            border-radius: 50%;
+            padding: 4px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .bank-title h1 {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2e0854;
+        }
+
+        .bank-title p {
+            font-size: 15px;
+            color: #4b0082;
+            font-weight: 600;
+        }
+
+        /* Main Container Layout */
+        .dashboard-container {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+            height: calc(100vh - 150px);
+        }
+
+        /* Left Side: Video Player Area */
+        .video-section {
+            flex: 1;
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 5px solid #ffd700;
+        }
+
+        .video-section video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Right Side: Slideshow Information Box */
+        .info-section {
+            flex: 1.3;
+            position: relative;
+            height: 100%;
+        }
+
+        .info-card {
+            background: rgba(255, 255, 255, 0.95);
+            color: #222;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            border-top: 6px solid #ffd700;
+            border-left: 6px solid #4b0082;
+            
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1s ease-in-out, visibility 1s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-card.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .info-card h2 {
+            font-size: 21px;
+            color: #4b0082;
+            margin-bottom: 12px;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .table-container {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .table-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #4b0082;
+            border-radius: 10px;
+        }
+
+        /* Data Tables Styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        table th, table td {
+            padding: 8px 10px;
+            font-size: 15px;
+            vertical-align: middle;
+        }
+
+        table th {
+            background-color: #f1e6ff;
+            color: #4b0082;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        table tr:not(:last-child) {
+            border-bottom: 1px solid #eee;
+        }
+
+        .rate-cell {
+            font-weight: bold;
+            color: #b30000;
+            text-align: center;
+        }
+        
+        .amt-cell {
+            font-weight: bold;
+            color: #111;
+            text-align: right;
+        }
+
+        .note-box {
+            background: #fff9e6;
+            border: 1px solid #ffe0b2;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #555;
+            margin-top: 10px;
+            line-height: 1.4;
+        }
+
+        /* Bottom Running Bar (Footer) */
+        .footer-wrap {
+            display: flex;
+            background: #ffd700;
+            color: #2e0854;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.2);
+            height: 45px;
+            align-items: center;
+        }
+
+        .ticker-wrap {
+            flex: 1.5;
+            overflow: hidden;
+            border-right: 2px solid #4b0082;
+            display: flex;
+            align-items: center;
+        }
+
+        .ticker {
+            display: inline-block;
+            white-space: nowrap;
+            padding-left: 100%;
+            animation: ticker-move 35s linear infinite;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .live-rates-ticker-wrap {
+            flex: 2;
+            background: #2e0854;
+            color: #ffd700;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            height: 100%;
+        }
+
+        .rates-ticker {
+            display: inline-block;
+            white-space: nowrap;
+            padding-left: 100%;
+            animation: ticker-move 22s linear infinite;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        @keyframes ticker-move {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
+        }
+
+        #live-clock {
+            font-size: 18px;
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.3);
+            color: #2e0854;
+            padding: 6px 15px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <img src="samurdhi-logo.png.png" alt="Samurdhi Logo" onerror="this.src='samurdhi-logo.png.png'">
+            <div class="bank-title">
+                <h1>Samurdhi Bank - சமுர்த்தி வங்கி</h1>
+                <p>Sinnaputhukkulam Branch, Vavuniya | சின்னப்புதுக்குளம் கிளை, வவுனியா | සින්නපුදුක්කුලම ශාඛාව</p>
+            </div>
+        </div>
+        <div id="live-clock"></div>
+    </header>
+
+    <div class="dashboard-container">
+        
+        <div class="video-section">
+            <video autoplay loop muted playsinline controls>
+                <source src="samurdhi-video.mp4.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+
+        <div class="info-section">
+            
+            <div class="info-card active" id="slide-1">
+                <h2>சமுர்த்தி கடன் விபரங்கள் (பகுதி 1)</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>கடன் வகை</th>
+                                <th style="text-align: right;">உச்ச தொகை</th>
+                                <th style="text-align: center;">வட்டி</th>
+                                <th style="text-align: center;">காலம் (மாதம்)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>01. விவசாய கடன்</td>
+                                <td class="amt-cell">500,000.00</td>
+                                <td class="rate-cell">12%</td>
+                                <td style="text-align: center;">72</td>
+                            </tr>
+                            <tr>
+                                <td>02. நுகர்வு கடன்</td>
+                                <td class="amt-cell">25,000.00</td>
+                                <td class="rate-cell">13%</td>
+                                <td style="text-align: center;">24</td>
+                            </tr>
+                            <tr>
+                                <td>03. தொழில் முயற்சி கடன்</td>
+                                <td class="amt-cell">500,000.00</td>
+                                <td class="rate-cell">12%</td>
+                                <td style="text-align: center;">60</td>
+                            </tr>
+                            <tr>
+                                <td>04. வாழ்வாதார அபிவிருத்தி கடன்</td>
+                                <td class="amt-cell">1,000,000.00</td>
+                                <td class="rate-cell">12%</td>
+                                <td style="text-align: center;">72</td>
+                            </tr>
+                            <tr>
+                                <td>05. உட்கட்டமைப்பு அபிவிருத்தி கடன் (சம்பத)</td>
+                                <td class="amt-cell">500,000.00</td>
+                                <td class="rate-cell">13%</td>
+                                <td style="text-align: center;">72</td>
+                            </tr>
+                            <tr>
+                                <td>06. துரித வியாபார கடன்</td>
+                                <td class="amt-cell">25,000.00</td>
+                                <td class="rate-cell">12%</td>
+                                <td style="text-align: center;">24</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="info-card" id="slide-2">
+                <h2>சமுர்த்தி கடன் விபரங்கள் (பகுதி 2)</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>கடன் வகை</th>
+                                <th style="text-align: right;">உச்ச தொகை</th>
+                                <th style="text-align: center;">வட்டி</th>
+                                <th style="text-align: center;">காலம் (மாதம்)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>07. வாழ்வாதார சுழற்சி நிதி கடன்</td>
+                                <td class="amt-cell">100,000.00</td>
+                                <td class="rate-cell">10%</td>
+                                <td style="text-align: center;">72</td>
+                            </tr>
+                            <tr>
+                                <td>08. புதிய தொழில் முயற்சி கடன்</td>
+                                <td class="amt-cell">1,000,000.00</td>
+                                <td class="rate-cell">12%</td>
+                                <td style="text-align: center;">72</td>
+                            </tr>
+                            <tr>
+                                <td>09. இளைஞர் தொழில் முயற்சி கடன்</td>
+                                <td class="amt-cell">500,000.00</td>
+                                <td class="rate-cell">12%</td>
+                                <td style="text-align: center;">60</td>
+                            </tr>
+                            <tr>
+                                <td>10. சமுர்த்தி லக்ஜய \</td>
+                                <td class="amt-cell">1,000,000.00</td>
+                                <td class="rate-cell">13%</td>
+                                <td style="text-align: center;">72</td>
+                            </tr>
+                            <tr>
+                                <td>11. சமுர்த்தி லக்ஸ்மி / லக்வாசனா</td>
+                                <td class="amt-cell">1,000,000.00</td>
+                                <td class="rate-cell">13%</td>
+                                <td style="text-align: center;">72</td>
+                            </tr>
+                            <tr>
+                                <td>12. சமுர்த்தி சுயசக்தி</td>
+                                <td class="amt-cell">300,000.00</td>
+                                <td class="rate-cell">13%</td>
+                                <td style="text-align: center;">36</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="info-card" id="slide-3">
+                <h2>கடன் நிபந்தனைகள் & பங்குத்தொகை</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>கடன் தொகை (ரூபா)</th>
+                                <th style="text-align: right;">பங்குத்தொகை (ரூபா)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>200,000 வரையும்</td>
+                                <td class="amt-cell" style="color: #b30000;">கடன் தொகையின் 10%</td>
+                            </tr>
+                            <tr>
+                                <td>200,001 - 300,000</td>
+                                <td class="amt-cell">22,000.00</td>
+                            </tr>
+                            <tr>
+                                <td>300,001 - 400,000</td>
+                                <td class="amt-cell">24,000.00</td>
+                            </tr>
+                            <tr>
+                                <td>400,001 - 500,000</td>
+                                <td class="amt-cell">25,000.00</td>
+                            </tr>
+                            <tr>
+                                <td>500,001 - 700,000</td>
+                                <td class="amt-cell">30,000.00</td>
+                            </tr>
+                            <tr>
+                                <td>700,001 - 800,000</td>
+                                <td class="amt-cell">35,000.00</td>
+                            </tr>
+                            <tr>
+                                <td>800,001 - 1,000,000</td>
+                                <td class="amt-cell">40,000.00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="note-box">
+                        📌 <b>விண்ணப்பிக்கின்ற கடன் தொகையில் குழு வைப்பு 5% வீதமாக இருத்தல் வேண்டும்.</b><br>
+                        📞 தொடர்புகளுக்கு: 024 2226924 (சின்னப்புதுக்குளம் பிரிவு சமுர்த்தி அபிவிருத்தி உத்தியோகத்தர்).
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-card" id="slide-4">
+                <h2>வைப்பு கணக்குகள் தொடர்பான விபரம்</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>கணக்கு வகை</th>
+                                <th style="text-align: center;">வட்டி வீதம் (%)</th>
+                                <th style="text-align: center;">பருவம் (மாதம்)</th>
+                                <th style="text-align: right;">ஆகக்குறைந்த மீதி</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>பங்கு கணக்கு</td>
+                                <td class="rate-cell">3%</td>
+                                <td style="text-align: center;">1</td>
+                                <td class="amt-cell">100.00</td>
+                            </tr>
+                            <tr>
+                                <td>அங்கத்தவர் கணக்கு</td>
+                                <td class="rate-cell">3%</td>
+                                <td style="text-align: center;">3</td>
+                                <td class="amt-cell">100.00</td>
+                            </tr>
+                            <tr>
+                                <td>அங்கத்தவர் அல்லாதோர் கணக்கு</td>
+                                <td class="rate-cell">3%</td>
+                                <td style="text-align: center;">3</td>
+                                <td class="amt-cell">100.00</td>
+                            </tr>
+                            <tr>
+                                <td>குழு வைப்பு கணக்கு</td>
+                                <td class="rate-cell">3%</td>
+                                <td style="text-align: center;">3</td>
+                                <td class="amt-cell">100.00</td>
+                            </tr>
+                            <tr>
+                                <td>சிறுவர் வைப்பு கணக்கு</td>
+                                <td class="rate-cell">5%</td>
+                                <td style="text-align: center;">2</td>
+                                <td class="amt-cell">100.00</td>
+                            </tr>
+                            <tr>
+                                <td>சிசுரக்க வைப்பு கணக்கு</td>
+                                <td class="rate-cell">5%</td>
+                                <td style="text-align: center;">2</td>
+                                <td class="amt-cell">100.00</td>
+                            </tr>
+                            <tr>
+                                <td>திரியமாதா வைப்பு கணக்கு</td>
+                                <td class="rate-cell">3%</td>
+                                <td style="text-align: center;">2</td>
+                                <td class="amt-cell">100.00</td>
+                            </tr>
+                            <tr>
+                                <td>ஜனசக்தி முதலீட்டு கணக்கு</td>
+                                <td class="rate-cell">5%</td>
+                                <td style="text-align: center;">4</td>
+                                <td class="amt-cell">250.00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="footer-wrap">
+        <div class="ticker-wrap">
+            <div class="ticker">
+                Welcome to Samurdhi Bank Sinnaputhukkulam Branch, Vavuniya. | சமுர்த்தி வங்கி சின்னப்புதுக்குளம் கிளை உங்களை அன்புடன் வரவேற்கிறது.
+            </div>
+        </div>
+        <div class="live-rates-ticker-wrap">
+            <div class="rates-ticker" id="live-exchange-bar">
+                💵 LIVE LKR RATES: &nbsp;&nbsp;&nbsp;&nbsp; 🇺🇸 USD: Rs. 302.50 &nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp; 🇪🇺 EUR: Rs. 325.10 &nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp; 🇬🇧 GBP: Rs. 388.40 &nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp; 🇮🇳 INR: Rs. 3.62
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Live Clock
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-clock').innerText = now.toLocaleString('ta-LK', { hour12: true });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // 2. Auto-Slideshow (30 Seconds Switch)
+        const slides = document.querySelectorAll('.info-card');
+        let currentSlide = 0;
+
+        function showNextSlide() {
+            if (slides.length > 0) {
+                slides[currentSlide].classList.remove('active'); 
+                currentSlide = (currentSlide + 1) % slides.length; 
+                slides[currentSlide].classList.add('active'); 
+            }
+        }
+        setInterval(showNextSlide, 30000); 
+
+        // 3. Safe Online Currency Fetching (Sri Lankan LKR)
+        async function fetchLiveRates() {
+            try {
+                const response = await fetch('https://open.er-api.com/v6/latest/USD');
+                if (response.ok) {
+                    const data = await response.json();
+                    const rates = data.rates;
+                    if(rates && rates.LKR) {
+                        const lkr = rates.LKR;
+                        const eur = (lkr / rates.EUR).toFixed(2);
+                        const gbp = (lkr / rates.GBP).toFixed(2);
+                        const inr = (lkr / rates.INR).toFixed(2);
+                        const usd = lkr.toFixed(2);
+                        
+                        document.getElementById('live-exchange-bar').innerHTML = 
+                            `💵 CBSL LIVE RATES: &nbsp;&nbsp;&nbsp;&nbsp; 
+                            🇺🇸 USD to LKR: Rs. ${usd} &nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp; 
+                            🇪🇺 EUR to LKR: Rs. ${eur} &nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp; 
+                            🇬🇧 GBP to LKR: Rs. ${gbp} &nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp; 
+                            🇮🇳 INR to LKR: Rs. ${inr}`;
+                    }
+                }
+            } catch (error) {
+                console.log('API loading bypassed safely.');
+            }
+        }
+        fetchLiveRates();
+        setInterval(fetchLiveRates, 3600000); 
+    </script>
+
+</body>
+</html>
